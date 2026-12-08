@@ -74,8 +74,20 @@ The gate is checked when the scan is created and again right before traffic is s
 
 ## Hosted, invite-only deployment (e.g. a subdomain)
 
+1. Create an Ubuntu 22.04 or 24.04 server, ideally in an Indian region, with at least 4 vCPU and 8 GB RAM.
+2. At your DNS provider, add an A record for the subdomain (for example `vapt`) pointing at the server's IP.
+3. On the server, as root:
+
 ```bash
-# DNS: point vapt.your-domain.in at the server, open ports 80 and 443
+curl -fsSL -o install.sh https://raw.githubusercontent.com/jitsha75/vapt-platform/main/deploy/install.sh  # or scp it over
+bash install.sh vapt.your-domain.in you@your-domain.in
+```
+
+The script sets up the firewall (ports 22, 80 and 443 only), automatic security updates and Docker. It asks you to add a read-only deploy key to the repository, writes `.env` with fresh secrets, then builds and starts the stack. It creates your admin account, printing the password once, and sets up nightly database backups kept for 14 days.
+
+To run the steps by hand instead:
+
+```bash
 cp .env.example .env   # set VAPT_SECRET_KEY, POSTGRES_PASSWORD
 echo "VAPT_DOMAIN=vapt.your-domain.in" >> .env
 docker compose -f docker-compose.yml -f deploy/docker-compose.hosted.yml up -d --build
