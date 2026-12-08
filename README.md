@@ -20,6 +20,20 @@ docker compose exec web vapt create-admin --email you@example.com --name "Your N
 
 Open http://localhost:8080 and sign in. The first build takes several minutes because it installs the scanners.
 
+### Start and stop
+
+After the first setup you only need these scripts:
+
+```bash
+./scripts/start.sh            # starts Docker if needed, starts the platform and opens http://localhost:8080
+./scripts/start.sh --rebuild  # the same, but rebuilds the image first (after git pull)
+./scripts/stop.sh             # stops everything; your data is kept
+./scripts/status.sh           # shows what is running and the recent logs
+./scripts/stop.sh --wipe      # stops and deletes all data (asks you to confirm)
+```
+
+On first run `start.sh` creates `.env` and fills in random secrets for you.
+
 ### Scan your code
 
 1. Create a project, then **Add a target → Source code (ZIP upload)**.
