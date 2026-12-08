@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import re
 import logging
 import sys
 
@@ -42,14 +43,30 @@ def main(argv: list[str] | None = None) -> int:
         from vapt.db import init_db, session_scope
         from vapt.models import Role, User, audit
 
-        password = args.password or getpass.getpass("Password: ")
-        problem = password_problem(password)
-        if problem:
-            print(problem, file=sys.stderr)
+        email = args.email.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            print(f"'{args.email}' is not a valid email address.", file=sys.stderr)
             return 1
+        if args.password:
+            password = args.password
+            problem = password_problem(password)
+            if problem:
+                print(problem, file=sys.stderr)
+                return 1
+        else:
+            print("Choose a password for this login: at least 12 characters, upper and lower case, and a digit.")
+            for _ in range(3):
+                password = getpass.getpass("Password: ")
+                problem = password_problem(password)
+                if not problem and getpass.getpass("Repeat password: ") != password:
+                    problem = "The passwords don't match."
+                if not problem:
+                    break
+                print(problem, file=sys.stderr)
+            else:
+                return 1
         init_db()
         with session_scope() as s:
-            email = args.email.strip().lower()
             user = s.scalars(select(User).where(User.email == email)).first()
             if user:
                 user.password_hash = hash_password(password)
