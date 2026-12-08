@@ -25,3 +25,17 @@ jobs:
         run: docker build -t vapt-platform:ci .
       - name: Scanner binaries are present
         run: docker run --rm vapt-platform:ci sh -c 'trivy --version && gitleaks version && hadolint --version && dockle --version && semgrep --version && bandit --version && checkov --version'
+  image-arm64:
+    # The free Oracle Cloud server is ARM (Ampere A1), so the image must also
+    # build and run there. Emulated with QEMU, so this job is slower.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the arm64 image
+        run: docker buildx build --platform linux/arm64 --load -t vapt-platform:arm64 .
+      - name: Scanner binaries are present
+        run: docker run --rm --platform linux/arm64 vapt-platform:arm64 sh -c 'uname -m && trivy --version && gitleaks version && hadolint --version && dockle --version && semgrep --version && bandit --version && checkov --version'
