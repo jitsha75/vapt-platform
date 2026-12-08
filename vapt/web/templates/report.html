@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Security assessment report · {{ project.name }}</title>
+<link rel="stylesheet" href="{{ css_href }}">
+</head>
+<body class="report">
+
+<section class="cover">
+  <p class="eyebrow">Vulnerability assessment report</p>
+  <h1>{{ project.name }}</h1>
+  {% if project.client_name %}<p class="client">Prepared for {{ project.client_name }}</p>{% endif %}
+  <table class="meta">
+    <tr><th>Report date</th><td>{{ generated.strftime('%d %B %Y') }}</td></tr>
+    <tr><th>Prepared by</th><td>{{ prepared_by }}</td></tr>
+    <tr><th>Targets</th><td>{{ targets|length }}</td></tr>
+    <tr><th>Open findings</th><td>{{ findings|length }}</td></tr>
+    <tr><th>Classification</th><td>Confidential: for the client's internal use</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>1. Executive summary</h2>
+  {% set urgent = by_prio['P1'] + by_prio['P2'] %}
+  <p class="lead">
+  {% if urgent %}{{ urgent }} finding{{ 's' if urgent != 1 }} need{{ '' if urgent != 1 else 's' }} attention first: {{ by_prio['P1'] }} at P1 (fix now) and {{ by_prio['P2'] }} at P2 (fix this sprint).
+  {% else %}No P1 or P2 findings are open.{% endif %}
+  {% if kev_count %} {{ kev_count }} relate{{ '' if kev_count != 1 else 's' }} to vulnerabilities that CISA lists as actively exploited.{% endif %}
+  {% if secrets_count %} {{ secrets_count }} exposed credential{{ 's' if secrets_count != 1 }} should be revoked and rotated immediately.{% endif %}
+  </p>
+  <table class="counts">
+    <tr>{% for p, n in by_prio.items() %}<th class="prio-{{ p }}">{{ p }}</th>{% endfor %}</tr>
+    <tr>{% for p, n in by_prio.items() %}<td>{{ n }}</td>{% endfor %}</tr>
+  </table>
+  <p class="small">P1 fix now · P2 fix within the current sprint · P3 plan a fix · P4 backlog. Priority starts from severity and is adjusted for CISA KEV listing, EPSS exploit probability, confirmation against the running application, internet exposure and business criticality.</p>
+
+  {% if top %}
+  <h3>Top actions</h3>
+  <ol>{% for f in top %}<li><b>{{ f.priority }}</b> {{ f.title }} <span class="loc">({{ targets[f.target_id].name }}, {{ f.location[:80] }})</span></li>{% endfor %}</ol>
+  {% endif %}
+</section>
+
+<section>
+  <h2>2. Scope and method</h2>
+  <table class="grid">
+    <thead><tr><th>Target</th><th>Type</th><th>Criticality</th><th>Internet-facing</th></tr></thead>
+    <tbody>{% for t in targets.values() %}<tr><td>{{ t.name }}</td><td>{{ t.kind }}</td><td>{{ t.criticality }}</td><td>{{ 'yes' if t.internet_facing else 'no' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>Testing combined static analysis of source code (SAST, secrets, dependencies, infrastructure as code), container image and runtime configuration review, and passive dynamic testing of running applications. Active tests ran only against targets on the operator's own machine or covered by a verified written authorisation.</p>
+  {% if tools %}<p class="small">Tools: {% for t, v in tools %}{{ t }}{% if v %} ({{ v }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+  <p class="small">Limitations: automated testing finds known weakness patterns and misconfigurations. It does not replace a manual penetration test of business logic and access control, and absence of findings is not proof of security.</p>
+</section>
+
+<section>
+  <h2>3. Findings by category</h2>
+  <table class="grid">
+    <thead><tr><th>Severity</th>{% for s, n in by_sev.items() %}<th class="sev-{{ s }}">{{ s }}</th>{% endfor %}</tr></thead>
+    <tbody><tr><td>Open</td>{% for s, n in by_sev.items() %}<td>{{ n }}</td>{% endfor %}</tr></tbody>
+  </table>
+  {% if by_owasp %}
+  <h3>OWASP Top 10 (2025) mapping</h3>
+  <table class="grid"><tbody>{% for k, n in by_owasp %}<tr><td>{{ k }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+</section>
+
+<section>
+  <h2>4. Detailed findings (P1 to P3)</h2>
+  {% if not detailed %}<p>No P1 to P3 findings are open.</p>{% endif %}
+  {% for f in detailed %}
+  <div class="finding">
+    <h3><span class="prio-{{ f.priority }} tag">{{ f.priority }}</span> <span class="sev-{{ f.severity }} tag">{{ f.severity }}</span> {{ f.title }}</h3>
+    <table class="kv">
+      <tr><th>Target</th><td>{{ targets[f.target_id].name }}</td></tr>
+      <tr><th>Location</th><td class="mono">{{ f.location }}</td></tr>
+      {% if f.cve %}<tr><th>CVE</th><td>{{ f.cve }}{% if f.cvss %} · CVSS {{ f.cvss }}{% endif %}{% if f.epss is not none %} · EPSS {{ '%.1f'|format(f.epss * 100) }}%{% endif %}{% if f.kev %} · CISA KEV{% endif %}</td></tr>{% endif %}
+      {% if f.cwe or f.owasp %}<tr><th>Classification</th><td>{{ f.cwe }}{% if f.cwe and f.owasp %} · {% endif %}{{ f.owasp }}</td></tr>{% endif %}
+      {% if f.package %}<tr><th>Package</th><td>{{ f.package }} {{ f.installed_version }}{% if f.fixed_version %} → {{ f.fixed_version }}{% endif %}</td></tr>{% endif %}
+      <tr><th>Priority basis</th><td>{{ f.priority_reason }}</td></tr>
+    </table>
+    {% if f.description %}<p>{{ f.description[:1200] }}</p>{% endif %}
+    {% if f.evidence %}<pre>{{ f.evidence[:600] }}</pre>{% endif %}
+    {% if f.remediation %}<p><b>Fix:</b> {{ f.remediation[:1200] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{% if backlog %}
+<section>
+  <h2>5. Backlog (P4)</h2>
+  <table class="grid">
+    <thead><tr><th>Finding</th><th>Target</th><th>Location</th></tr></thead>
+    <tbody>{% for f in backlog %}<tr><td>{{ f.title[:110] }}</td><td>{{ targets[f.target_id].name }}</td><td class="mono">{{ f.location[:70] }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if fixed %}
+<section>
+  <h2>6. Resolved since earlier scans ({{ fixed_total }})</h2>
+  {% if fixed_total > fixed|length %}<p class="small">Showing the {{ fixed|length }} most recent. The full list is in the CSV export.</p>{% endif %}
+  <table class="grid">
+    <thead><tr><th>Finding</th><th>Target</th><th>Last seen</th></tr></thead>
+    <tbody>{% for f in fixed %}<tr><td>{{ f.title[:120] }}</td><td>{{ targets[f.target_id].name }}</td><td>{{ f.last_seen.strftime('%Y-%m-%d') }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+<p class="footer">Generated by VAPT Platform {{ version }} on {{ generated.strftime('%Y-%m-%d %H:%M') }} UTC. This report supports, and does not replace, an audit by a CERT-In empanelled auditor where a regulator requires one.</p>
+</body>
+</html>

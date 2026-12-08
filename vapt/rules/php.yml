@@ -1,0 +1,41 @@
+rules:
+  - id: php-sql-injection-concat
+    languages: [php]
+    severity: ERROR
+    message: SQL query built from request input.
+    metadata:
+      title: SQL injection
+      cwe: "CWE-89: SQL Injection"
+      fix: Use PDO prepared statements with bound parameters.
+    pattern-either:
+      - pattern: mysqli_query($C, "..." . $_GET[$K] . "...")
+      - pattern: mysqli_query($C, "..." . $_POST[$K] . "...")
+      - pattern: $DB->query("..." . $_GET[$K] . "...")
+      - pattern: $DB->query("..." . $_POST[$K] . "...")
+  - id: php-command-injection
+    languages: [php]
+    severity: ERROR
+    message: Shell command built from request input.
+    metadata:
+      title: OS command injection
+      cwe: "CWE-78: OS Command Injection"
+      fix: Avoid shell calls; if unavoidable use escapeshellarg on every argument.
+    pattern-either:
+      - pattern: system(<... $_GET ...>)
+      - pattern: exec(<... $_GET ...>)
+      - pattern: shell_exec(<... $_GET ...>)
+      - pattern: system(<... $_POST ...>)
+      - pattern: exec(<... $_POST ...>)
+      - pattern: shell_exec(<... $_POST ...>)
+  - id: php-unserialize
+    languages: [php]
+    severity: ERROR
+    message: unserialize on request data allows object injection.
+    metadata:
+      title: Insecure deserialisation
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      fix: Use json_decode, or unserialize with allowed_classes false.
+    pattern-either:
+      - pattern: unserialize(<... $_GET ...>)
+      - pattern: unserialize(<... $_POST ...>)
+      - pattern: unserialize(<... $_COOKIE ...>)

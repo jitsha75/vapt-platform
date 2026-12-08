@@ -1,0 +1,85 @@
+# Self-hosted stack: run on your own machine to scan your own code and the
+# Docker apps running on it.  Start with:  docker compose up -d --build
+name: vapt
+
+x-app: &app
+  build: .
+  image: vapt-platform:local
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    VAPT_DATABASE_URL: postgresql+psycopg://vapt:${POSTGRES_PASSWORD:-vapt}@db:5432/vapt
+    VAPT_DATA_DIR: /data
+  restart: unless-stopped
+  depends_on:
+    db: {condition: service_healthy}
+    init: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vapt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vapt}
+      POSTGRES_DB: vapt
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vapt"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # One-off: give the app user ownership of the data volume.
+  init:
+    image: vapt-platform:local
+    build: .
+    user: "0"
+    command: ["sh", "-c", "mkdir -p /data/uploads /data/work /data/raw /data/reports /data/authorisations /data/cache && chown -R 10001:10001 /data && chmod 777 /zapwrk"]
+    volumes: [data:/data, zap:/zapwrk]
+    restart: "no"
+
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [data:/data]
+    read_only: true
+    tmpfs: [/tmp, /home/vapt/.cache]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 30s
+
+  # Static analysis of uploaded code. No Docker access, non-root.
+  worker-code:
+    <<: *app
+    command: ["vapt", "worker", "--queue", "code"]
+    volumes: [data:/data]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    mem_limit: 4g
+
+  # Image, container and web app scans. Needs the Docker socket to inspect
+  # containers and to start ZAP and Nuclei as short-lived sibling containers.
+  worker-runtime:
+    <<: *app
+    user: "0"
+    command: ["vapt", "worker", "--queue", "runtime"]
+    environment:
+      VAPT_DATABASE_URL: postgresql+psycopg://vapt:${POSTGRES_PASSWORD:-vapt}@db:5432/vapt
+      VAPT_DATA_DIR: /data
+      VAPT_ZAP_DIR: /zapwrk
+    volumes:
+      - data:/data
+      - zap:/zapwrk
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: 4g
+
+volumes:
+  pgdata:
+  data: {name: vapt_data}
+  zap: {name: vapt_zap}
+  nuclei: {name: vapt_nuclei}

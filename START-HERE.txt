@@ -1,0 +1,27 @@
+VAPT Platform - run it on your Mac
+==================================
+
+You need Docker Desktop for Mac running.
+
+First time
+  1. Unzip this file inside the folder you want (e.g. Documents/MVP Master).
+  2. Open Terminal in the unzipped "vapt-platform" folder and run:
+        bash scripts/start.sh
+     It creates .env with random secrets, builds the platform (about
+     10 minutes the first time) and opens http://localhost:8080.
+  3. Create your login once:
+        docker compose exec web vapt create-admin --email you@yourdomain --name "Your Name"
+
+Every day
+  Start:   bash scripts/start.sh
+  Stop:    bash scripts/stop.sh        (your data is kept)
+  Status:  bash scripts/status.sh
+
+Moving from an older copy
+  Nothing to do: start.sh keeps the database password in step with .env,
+  so your existing login and data keep working.
+
+Updating to a new zip
+  bash scripts/stop.sh, keep your .env, unzip the new version over the
+  folder (or copy .env into the new folder), then
+        bash scripts/start.sh --rebuild

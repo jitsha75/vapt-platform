@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Users</h1>
+{% if new_password %}
+<div class="flash ok">Account created for <b>{{ new_password.email }}</b>. Temporary password: <span class="mono">{{ new_password.password }}</span>. Share it securely; it is shown only once. Ask them to change it after signing in.</div>
+{% endif %}
+<section class="card">
+  <table>
+    <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr><td>{{ u.email }}</td><td>{{ u.name }}</td><td>{{ u.role }}</td><td>{{ 'active' if u.active else 'disabled' }}</td>
+    <td>{% if u.id != user.id %}<form method="post" action="/admin/users/{{ u.id }}/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">{{ 'Disable' if u.active else 'Enable' }}</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2>Invite a user</h2>
+  <form method="post" action="/admin/users" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="email" name="email" placeholder="email" required>
+    <input name="name" placeholder="name">
+    <select name="role"><option value="analyst">Analyst (runs scans)</option><option value="viewer">Viewer (client, read-only)</option><option value="admin">Admin</option></select>
+    <button>Create account</button>
+  </form>
+</section>
+{% endblock %}

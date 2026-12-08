@@ -1,0 +1,36 @@
+# Hosted, invite-only deployment on a public server, e.g. vapt.dpdpindia.in.
+# Use together with the base file:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.hosted.yml up -d --build
+#
+# Differences from self-hosted:
+# - Caddy terminates HTTPS (automatic Let's Encrypt certificate for VAPT_DOMAIN).
+# - The web app is not published directly.
+# - Local and private targets are disabled, so nobody can use the platform to
+#   reach the server's own network (SSRF), and images are pulled from
+#   registries only, never read from the server's Docker daemon.
+services:
+  web:
+    ports: !reset []
+    environment:
+      VAPT_ALLOW_LOCAL_TARGETS: "false"
+      VAPT_SECURE_COOKIES: "true"
+      VAPT_BASE_URL: https://${VAPT_DOMAIN}
+  worker-code:
+    environment:
+      VAPT_ALLOW_LOCAL_TARGETS: "false"
+  worker-runtime:
+    environment:
+      VAPT_ALLOW_LOCAL_TARGETS: "false"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      VAPT_DOMAIN: ${VAPT_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+
+volumes:
+  caddy_data:

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}VAPT Platform{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if user %}
+<header class="top">
+  <a class="brand" href="/">VAPT Platform</a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/findings">Findings</a>
+    <a href="/blocklist">Block list</a>
+    {% if user.role == 'admin' %}<a href="/admin/users">Users</a><a href="/admin/audit">Audit log</a>{% endif %}
+  </nav>
+  <div class="me">
+    <a href="/account">{{ user.name or user.email }}</a>
+    <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Sign out</button></form>
+  </div>
+</header>
+{% endif %}
+<main>
+{% if flash %}<div class="flash {{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer>Scan only systems you own or are authorised in writing to test. Government, critical infrastructure and public sector systems are permanently blocked.</footer>
+</body>
+</html>

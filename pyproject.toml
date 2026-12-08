@@ -1,0 +1,38 @@
+[project]
+name = "vapt-platform"
+version = "0.1.0"
+description = "VAPT assessment platform: code, container and DAST scanning with unified findings"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.2",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "itsdangerous>=2.2",
+  "pydantic-settings>=2.4",
+  "httpx>=0.27",
+  "docker>=7.1",
+  "dnspython>=2.6",
+  "weasyprint>=62",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov"]
+
+[project.scripts]
+vapt = "vapt.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["vapt*"]
+
+[tool.setuptools.package-data]
+vapt = ["web/templates/*.html", "web/static/*", "rules/*.yml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

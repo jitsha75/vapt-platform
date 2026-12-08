@@ -1,0 +1,10 @@
+{$VAPT_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 210MB
+	}
+	header {
+		-Server
+	}
+	reverse_proxy web:8080
+}

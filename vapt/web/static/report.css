@@ -1,0 +1,17 @@
+@page{size:A4;margin:18mm 16mm 20mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#666}}
+body.report{font:10.5pt/1.45 "DejaVu Sans",Helvetica,Arial,sans-serif;color:#1d2433;max-width:900px;margin:0 auto;padding:16px}
+.cover{page-break-after:always;padding-top:80px}.eyebrow{text-transform:uppercase;letter-spacing:.08em;color:#1f5fbf;font-weight:700}
+.cover h1{font-size:28pt;margin:8px 0}.client{font-size:14pt;color:#5d6678}
+h2{font-size:15pt;border-bottom:2px solid #1f5fbf;padding-bottom:4px;margin-top:28px}h3{font-size:11.5pt;margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d9dde4;padding:5px 7px;text-align:left;vertical-align:top}
+th{background:#f1f3f6;font-weight:600}.meta{width:auto;margin-top:40px}.meta th{background:none;border:0;padding-right:20px;color:#5d6678}.meta td{border:0}
+.counts th,.counts td{text-align:center;font-size:14pt}.counts td{font-weight:700}
+.lead{font-size:12pt}.small{font-size:8.5pt;color:#5d6678}.loc{color:#5d6678;font-size:9pt}
+.finding{border:1px solid #d9dde4;border-radius:6px;padding:10px 12px;margin:12px 0;page-break-inside:avoid}
+.kv th{width:120px}.mono{font-family:"DejaVu Sans Mono",monospace;font-size:8.5pt;word-break:break-all}
+pre{background:#f1f3f6;padding:8px;font-size:8.5pt;white-space:pre-wrap;word-break:break-all}
+.tag{display:inline-block;color:#fff;border-radius:4px;padding:0 6px;font-size:9pt;text-transform:capitalize}
+.prio-P1{background:#b42318;color:#fff}.prio-P2{background:#d9480f;color:#fff}.prio-P3{background:#b08900;color:#fff}.prio-P4{background:#5d6678;color:#fff}
+th.sev-critical,th.sev-high,th.sev-medium,th.sev-low,th.sev-info{text-transform:capitalize}
+.tag.sev-critical{background:#b42318}.tag.sev-high{background:#d9480f}.tag.sev-medium{background:#b08900}.tag.sev-low,.tag.sev-info{background:#5d6678}
+.footer{margin-top:30px;font-size:8.5pt;color:#5d6678}

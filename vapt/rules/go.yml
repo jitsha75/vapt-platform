@@ -1,0 +1,38 @@
+rules:
+  - id: go-sql-injection-sprintf
+    languages: [go]
+    severity: ERROR
+    message: SQL built with fmt.Sprintf or concatenation and passed to a query.
+    metadata:
+      title: SQL injection through a formatted query
+      cwe: "CWE-89: SQL Injection"
+      fix: Use placeholders and pass arguments to Query/Exec.
+    pattern-either:
+      - pattern: $DB.Query(fmt.Sprintf(...), ...)
+      - pattern: $DB.Exec(fmt.Sprintf(...), ...)
+      - pattern: $DB.QueryRow(fmt.Sprintf(...), ...)
+      - pattern: $DB.Query("..." + $X, ...)
+      - pattern: $DB.Exec("..." + $X, ...)
+  - id: go-insecure-skip-verify
+    languages: [go]
+    severity: WARNING
+    message: TLS certificate verification is disabled.
+    metadata:
+      title: TLS verification disabled
+      cwe: "CWE-295: Improper Certificate Validation"
+      fix: Remove InsecureSkipVerify or configure a proper RootCAs pool.
+    pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+  - id: go-exec-shell
+    languages: [go]
+    severity: WARNING
+    message: Command run through a shell with a non-constant string.
+    metadata:
+      title: OS command injection
+      cwe: "CWE-78: OS Command Injection"
+      fix: Call exec.Command with the program and arguments directly.
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command("sh", "-c", $X)
+          - pattern: exec.Command("bash", "-c", $X)
+      - pattern-not: exec.Command("sh", "-c", "...")
+      - pattern-not: exec.Command("bash", "-c", "...")

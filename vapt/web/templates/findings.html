@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Findings · VAPT Platform{% endblock %}
+{% block content %}
+<h1>Findings</h1>
+<form method="get" action="/findings" class="row filters">
+  <select name="project"><option value="">All projects</option>{% for p in projects %}<option value="{{ p.id }}" {% if filters.project == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+  <select name="priority"><option value="">Any priority</option>{% for p in ['P1','P2','P3','P4'] %}<option {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+  <select name="category"><option value="">Any type</option>{% for c in ['sast','secret','sca','iac','image','posture','dast'] %}<option {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="status">{% for s in ['open','fixed','accepted','false_positive',''] %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s.replace('_',' ') or 'any status' }}</option>{% endfor %}</select>
+  <input name="q" value="{{ filters.q }}" placeholder="Search title, location, CVE">
+  <button>Filter</button>
+</form>
+<section class="card">{% include "_findings_table.html" %}</section>
+{% endblock %}
