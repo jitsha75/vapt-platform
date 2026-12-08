@@ -18,9 +18,8 @@ Every day
   Status:  bash scripts/status.sh
 
 Moving from an older copy
-  Copy the old .env into the new folder BEFORE the first start, so the
-  database password still matches your saved data:
-        cp ~/vapt-platform/.env .
+  Nothing to do: start.sh keeps the database password in step with .env,
+  so your existing login and data keep working.
 
 Updating to a new zip
   bash scripts/stop.sh, keep your .env, unzip the new version over the
