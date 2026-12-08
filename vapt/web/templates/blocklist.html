@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Permanent block list</h1>
+<p>The platform never sends test traffic to these hosts or their subdomains. There is no override. The list covers government and military namespaces, organisations notified as Critical Information Infrastructure under IT Act s.70, banking namespaces, financial market infrastructure and major central public sector enterprises.</p>
+<section class="card">
+  <h2>Namespaces</h2>
+  <p class="mono">{{ suffixes|join('  ') }}</p>
+  {% for p in patterns %}<p class="mono small">{{ p }}</p>{% endfor %}
+  <h2>Domains ({{ domains|length }})</h2>
+  <p class="mono small cols">{% for d in domains %}{{ d }}<br>{% endfor %}</p>
+</section>
+{% endblock %}

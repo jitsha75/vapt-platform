@@ -1,0 +1,157 @@
+rules:
+  - id: py-sql-injection-string-format
+    languages: [python]
+    severity: ERROR
+    message: SQL built from string formatting or concatenation and passed to execute(). User input can change the query.
+    metadata:
+      title: SQL injection through a formatted query
+      cwe: "CWE-89: SQL Injection"
+      fix: Use parameterised queries (cursor.execute(sql, params)) or the ORM's query builder.
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.execute("..." % ..., ...)
+          - pattern: $CUR.execute("..." + ..., ...)
+          - pattern: $CUR.execute(f"...", ...)
+          - pattern: $CUR.execute("...".format(...), ...)
+          - pattern: |
+              $Q = "..." % ...
+              ...
+              $CUR.execute($Q, ...)
+          - pattern: |
+              $Q = f"..."
+              ...
+              $CUR.execute($Q, ...)
+          - pattern: |
+              $Q = "..." + ...
+              ...
+              $CUR.execute($Q, ...)
+  - id: py-command-injection-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess called with shell=True on a non-constant command. Input can inject shell commands.
+    metadata:
+      title: OS command injection (shell=True)
+      cwe: "CWE-78: OS Command Injection"
+      fix: Pass the command as a list and keep shell=False; validate any user-supplied arguments.
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+  - id: py-os-system
+    languages: [python]
+    severity: WARNING
+    message: os.system or os.popen runs a shell command. If any part comes from input, this is command injection.
+    metadata:
+      title: Shell command through os.system
+      cwe: "CWE-78: OS Command Injection"
+      fix: Use subprocess.run with a list of arguments.
+    patterns:
+      - pattern-either:
+          - pattern: os.system($X)
+          - pattern: os.popen($X, ...)
+      - pattern-not: os.system("...")
+      - pattern-not: os.popen("...", ...)
+  - id: py-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval or exec on a non-constant value runs arbitrary code.
+    metadata:
+      title: Code injection through eval or exec
+      cwe: "CWE-95: Eval Injection"
+      fix: Remove eval/exec; parse data with json or ast.literal_eval.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+  - id: py-pickle-load
+    languages: [python]
+    severity: ERROR
+    message: Unpickling data can execute code. Never unpickle data that could come from a user or the network.
+    metadata:
+      title: Insecure deserialisation with pickle
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      fix: Use JSON or another data-only format, or sign and verify the payload.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: cPickle.loads(...)
+      - pattern: dill.loads(...)
+  - id: py-yaml-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: yaml.load without SafeLoader can construct arbitrary Python objects.
+    metadata:
+      title: Unsafe YAML load
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      fix: Use yaml.safe_load.
+    patterns:
+      - pattern: yaml.load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load(..., Loader=SafeLoader, ...)
+      - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
+  - id: py-requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate verification is disabled, allowing man-in-the-middle attacks.
+    metadata:
+      title: TLS verification disabled
+      cwe: "CWE-295: Improper Certificate Validation"
+      fix: Remove verify=False; point verify at a CA bundle if you use a private CA.
+    pattern-either:
+      - pattern: requests.$M(..., verify=False, ...)
+      - pattern: httpx.$M(..., verify=False, ...)
+  - id: py-flask-debug
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode exposes an interactive debugger that allows remote code execution.
+    metadata:
+      title: Flask debug mode enabled
+      cwe: "CWE-489: Active Debug Code"
+      fix: Never enable debug in deployed code; read it from configuration that is off by default.
+    pattern: $APP.run(..., debug=True, ...)
+  - id: py-django-debug-true
+    languages: [python]
+    severity: WARNING
+    message: DEBUG = True in Django settings leaks stack traces and settings to users.
+    metadata:
+      title: Django DEBUG enabled
+      cwe: "CWE-489: Active Debug Code"
+      fix: Set DEBUG from an environment variable that defaults to False.
+    pattern: DEBUG = True
+    paths:
+      include: ["*settings*.py"]
+  - id: py-weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use such as passwords and signatures.
+    metadata:
+      title: Weak hash algorithm
+      cwe: "CWE-328: Use of Weak Hash"
+      fix: Use SHA-256 or stronger; for passwords use argon2, bcrypt or scrypt.
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: py-jwt-no-verify
+    languages: [python]
+    severity: ERROR
+    message: JWT decoded without verifying the signature. Anyone can forge tokens.
+    metadata:
+      title: JWT signature not verified
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      fix: Always verify the signature and pin the allowed algorithms.
+    pattern-either:
+      - pattern: jwt.decode(..., verify=False, ...)
+      - pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+  - id: py-bind-all-interfaces
+    languages: [python]
+    severity: INFO
+    message: Server binds to all interfaces (0.0.0.0). Make sure this is intended.
+    metadata:
+      title: Service bound to all network interfaces
+      cwe: "CWE-668: Exposure of Resource to Wrong Sphere"
+      fix: Bind to 127.0.0.1 unless the service must be reachable from other hosts.
+    pattern-either:
+      - pattern: $APP.run(..., host="0.0.0.0", ...)
+      - pattern: uvicorn.run(..., host="0.0.0.0", ...)

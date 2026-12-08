@@ -1,0 +1,34 @@
+rules:
+  - id: java-sql-injection-concat
+    languages: [java]
+    severity: ERROR
+    message: SQL built with string concatenation and executed. Use a PreparedStatement.
+    metadata:
+      title: SQL injection through string concatenation
+      cwe: "CWE-89: SQL Injection"
+      fix: Use PreparedStatement with ? placeholders.
+    pattern-either:
+      - pattern: $S.executeQuery("..." + $X)
+      - pattern: $S.executeUpdate("..." + $X)
+      - pattern: $S.execute("..." + $X)
+      - pattern: $C.prepareStatement("..." + $X)
+  - id: java-runtime-exec
+    languages: [java]
+    severity: WARNING
+    message: Runtime.exec with a non-constant command may allow command injection.
+    metadata:
+      title: OS command injection
+      cwe: "CWE-78: OS Command Injection"
+      fix: Use ProcessBuilder with an argument list and validate inputs.
+    patterns:
+      - pattern: Runtime.getRuntime().exec($X)
+      - pattern-not: Runtime.getRuntime().exec("...")
+  - id: java-object-input-stream
+    languages: [java]
+    severity: WARNING
+    message: Java native deserialisation of untrusted data can execute code.
+    metadata:
+      title: Insecure deserialisation
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      fix: Avoid ObjectInputStream for untrusted data, or use an ObjectInputFilter allowlist.
+    pattern: new ObjectInputStream(...).readObject()

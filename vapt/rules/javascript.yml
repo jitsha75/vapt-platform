@@ -1,0 +1,129 @@
+rules:
+  - id: js-sql-injection-template
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL built with a template literal or concatenation and passed to a query call.
+    metadata:
+      title: SQL injection through a built query
+      cwe: "CWE-89: SQL Injection"
+      fix: Use parameter placeholders ($1 or ?) and pass values separately.
+    pattern-either:
+      - pattern: $DB.query(`...${$X}...`, ...)
+      - pattern: $DB.query("..." + $X, ...)
+      - pattern: $DB.execute(`...${$X}...`, ...)
+      - pattern: $DB.execute("..." + $X, ...)
+      - pattern: $DB.raw(`...${$X}...`, ...)
+      - pattern: $DB.$queryRawUnsafe(...)
+  - id: js-child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: child_process.exec runs a shell. Non-constant input allows command injection.
+    metadata:
+      title: OS command injection through exec
+      cwe: "CWE-78: OS Command Injection"
+      fix: Use execFile or spawn with an argument array and no shell.
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: child_process.execSync($CMD, ...)
+      - pattern-not: exec("...", ...)
+      - pattern-not: execSync("...", ...)
+      - pattern-not: child_process.exec("...", ...)
+      - pattern-not: child_process.execSync("...", ...)
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval or new Function on non-constant input runs arbitrary code.
+    metadata:
+      title: Code injection through eval
+      cwe: "CWE-95: Eval Injection"
+      fix: Remove eval; parse data with JSON.parse.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(...)
+      - pattern-not: eval("...")
+  - id: js-dangerously-set-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: dangerouslySetInnerHTML renders raw HTML. Unsanitised input leads to XSS.
+    metadata:
+      title: Cross-site scripting through dangerouslySetInnerHTML
+      cwe: "CWE-79: Cross-site Scripting"
+      fix: Render text normally, or sanitise with DOMPurify before injecting HTML.
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+  - id: js-innerhtml-assignment
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Assigning to innerHTML or outerHTML with dynamic content can lead to XSS.
+    metadata:
+      title: Cross-site scripting through innerHTML
+      cwe: "CWE-79: Cross-site Scripting"
+      fix: Use textContent, or sanitise the HTML first.
+    patterns:
+      - pattern-either:
+          - pattern: $E.innerHTML = $X
+          - pattern: $E.outerHTML = $X
+      - pattern-not: $E.innerHTML = "..."
+      - pattern-not: $E.outerHTML = "..."
+  - id: js-jwt-none-or-no-verify
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: JWT decoded without verification, or the "none" algorithm is allowed.
+    metadata:
+      title: JWT signature not verified
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      fix: Use jwt.verify with an explicit algorithms list.
+    pattern-either:
+      - pattern: 'jwt.verify($T, $K, {..., algorithms: [..., "none", ...], ...})'
+      - pattern: jwt.decode($T)
+  - id: js-cors-wildcard-credentials
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: CORS allows any origin. Combined with credentials this exposes user data to any site.
+    metadata:
+      title: Permissive CORS policy
+      cwe: "CWE-942: Permissive Cross-domain Policy"
+      fix: List the exact origins that may call the API.
+    pattern-either:
+      - pattern: 'cors({..., origin: "*", ...})'
+      - pattern: 'cors({..., origin: true, ...})'
+      - pattern: $RES.setHeader("Access-Control-Allow-Origin", "*")
+  - id: js-tls-reject-unauthorized-off
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: TLS certificate verification is disabled.
+    metadata:
+      title: TLS verification disabled
+      cwe: "CWE-295: Improper Certificate Validation"
+      fix: Remove rejectUnauthorized false and NODE_TLS_REJECT_UNAUTHORIZED=0.
+    pattern-either:
+      - pattern: '{..., rejectUnauthorized: false, ...}'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+  - id: js-open-redirect
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Redirect target taken from the request. Attackers can send users to phishing sites.
+    metadata:
+      title: Open redirect
+      cwe: "CWE-601: Open Redirect"
+      fix: Redirect only to relative paths or an allowlist of hosts.
+    pattern-either:
+      - pattern: $RES.redirect($REQ.query.$P)
+      - pattern: $RES.redirect($REQ.body.$P)
+      - pattern: $RES.redirect($REQ.params.$P)
+  - id: js-path-traversal-sendfile
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: File path built from request input. Attackers can read files outside the intended folder.
+    metadata:
+      title: Path traversal
+      cwe: "CWE-22: Path Traversal"
+      fix: Resolve the path and check it stays inside the base folder, or use an id-to-file map.
+    pattern-either:
+      - pattern: $RES.sendFile($REQ.$A.$P, ...)
+      - pattern: fs.readFile($REQ.$A.$P, ...)
+      - pattern: fs.readFileSync($REQ.$A.$P, ...)
+      - pattern: $RES.sendFile(path.join(..., $REQ.$A.$P, ...), ...)

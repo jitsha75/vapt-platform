@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} · VAPT Platform{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ project.name }}</h1>{% if project.client_name %}<p class="muted">Client: {{ project.client_name }}</p>{% endif %}</div>
+  <div class="actions">
+    <a class="button" href="/projects/{{ project.id }}/report">View report</a>
+    <a class="button" href="/projects/{{ project.id }}/report?format=pdf">PDF</a>
+    <a class="button ghost" href="/projects/{{ project.id }}/report?format=sarif">SARIF</a>
+    <a class="button ghost" href="/projects/{{ project.id }}/report?format=csv">CSV</a>
+    <a class="button ghost" href="/findings?project={{ project.id }}">Findings</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Targets</h2>
+  {% if project.targets %}
+  <table>
+    <thead><tr><th>Target</th><th>Type</th><th>Reference</th><th>Open</th><th>Run a scan</th></tr></thead>
+    <tbody>
+    {% for t in project.targets %}
+    <tr>
+      <td>{{ t.name }}{% if t.internet_facing %} <span class="badge">internet</span>{% endif %}{% if t.criticality == 'high' %} <span class="badge warn">critical asset</span>{% endif %}</td>
+      <td>{{ t.kind }}</td>
+      <td class="mono">{{ 'uploaded ZIP' if t.kind == 'code' else t.ref }}</td>
+      <td>{{ counts.get(t.id, 0) }}</td>
+      <td>
+        {% if user.role in ('admin', 'analyst') %}
+        <form method="post" action="/targets/{{ t.id }}/scans" class="row tight">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <select name="profile">
+            {% for key, spec in profiles_for(t.kind).items() %}<option value="{{ key }}">{{ spec.label }}</option>{% endfor %}
+          </select>
+          {% if t.kind == 'container' %}<input name="port" placeholder="app port" size="7">{% endif %}
+          <button>Scan</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Add a target to start.</p>{% endif %}
+
+  {% if user.role in ('admin', 'analyst') %}
+  <details class="add">
+    <summary>Add a target</summary>
+    <form method="post" action="/projects/{{ project.id }}/targets" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Name <input name="name" required placeholder="Orders API"></label>
+      <label>Type
+        <select name="kind" required>
+          <option value="code">Source code (ZIP upload)</option>
+          <option value="image">Container image (e.g. myapp:latest)</option>
+          {% if allow_local %}<option value="container">Running container on this Docker host</option>{% endif %}
+          <option value="url">Web app or API URL</option>
+        </select>
+      </label>
+      <label>ZIP file (for source code) <input type="file" name="upload" accept=".zip,application/zip"></label>
+      <label>Image, container name or URL <input name="ref" placeholder="myapp:latest · my-container · https://staging.example.com"></label>
+      <div class="row">
+        <label>Business criticality
+          <select name="criticality"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select>
+        </label>
+        <label class="check"><input type="checkbox" name="internet_facing" value="1"> Reachable from the internet</label>
+      </div>
+      <button>Add target</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Authorisations</h2>
+  <p class="muted">Web app scans of anything other than this machine need a verified, in-date authorisation. Government, critical infrastructure and public sector hosts are refused whatever is on file.</p>
+  {% if project.authorisations %}
+  <table>
+    <thead><tr><th>Host</th><th>Method</th><th>Status</th><th>Valid until</th><th>Details</th><th></th></tr></thead>
+    <tbody>
+    {% for a in project.authorisations %}
+    {% set live = a.verified and a.valid_from <= today <= a.valid_until %}
+    <tr>
+      <td class="mono">{{ a.host_pattern }}</td>
+      <td>{{ a.method }}</td>
+      <td><span class="badge {{ 'ok' if live else 'warn' }}">{{ 'active' if live else ('expired' if a.verified else 'not verified') }}</span></td>
+      <td>{{ a.valid_until }}</td>
+      <td class="small">
+        {% if a.method == 'http-file' and not a.verified %}Serve <span class="mono">/.well-known/vapt-verify.txt</span> containing <span class="mono">{{ a.token }}</span>{% endif %}
+        {% if a.method == 'dns-txt' and not a.verified %}TXT record on <span class="mono">_vapt-verify.{{ a.host_pattern.lstrip('*.') }}</span>: <span class="mono">vapt-verify={{ a.token }}</span>{% endif %}
+        {% if a.letter_path %}<a href="/authorisations/{{ a.id }}/letter">signed letter</a>{% endif %}
+        {{ a.reference }}
+      </td>
+      <td>
+        {% if user.role in ('admin', 'analyst') %}
+        {% if not a.verified and a.method != 'letter' %}
+        <form method="post" action="/authorisations/{{ a.id }}/verify" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Verify</button></form>
+        {% endif %}
+        {% if live %}<form method="post" action="/authorisations/{{ a.id }}/revoke" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Revoke</button></form>{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if user.role in ('admin', 'analyst') %}
+  <details class="add">
+    <summary>Add an authorisation</summary>
+    <form method="post" action="/projects/{{ project.id }}/authorisations" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Host <input name="host_pattern" required placeholder="staging.example.com or *.example.com"></label>
+      <label>Proof
+        <select name="method">
+          <option value="letter">Signed authorisation letter from the system owner</option>
+          <option value="dns-txt">DNS TXT record</option>
+          <option value="http-file">File on the web server</option>
+        </select>
+      </label>
+      <label>Letter (PDF or image) <input type="file" name="letter" accept=".pdf,.png,.jpg,.jpeg"></label>
+      <label>Reference <input name="reference" placeholder="Signatory, designation, letter number, date"></label>
+      <label>Valid for (days) <input type="number" name="valid_days" value="90" min="1" max="365"></label>
+      <label class="check"><input type="checkbox" name="attest" value="1"> I confirm the letter is signed by a person with authority over these systems and covers the tests we will run.</label>
+      <button>Save authorisation</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Scans</h2>
+  {% if scans %}
+  <table>
+    <thead><tr><th>#</th><th>Target</th><th>Profile</th><th>Status</th><th>Started</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead>
+    <tbody>
+    {% for s in scans %}{% set pr = (s.summary or {}).get('priority', {}) %}
+    <tr><td><a href="/scans/{{ s.id }}">{{ s.id }}</a></td><td>{{ s.target.name }}</td><td>{{ s.profile }}</td>
+    <td><span class="badge st-{{ s.status }}">{{ s.status }}</span></td><td>{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    <td>{{ pr.get('P1', '') }}</td><td>{{ pr.get('P2', '') }}</td><td>{{ pr.get('P3', '') }}</td><td>{{ pr.get('P4', '') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No scans yet.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% if findings %}
+<table class="findings">
+  <thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>Location</th><th>Type</th><th>Tools</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for f in findings %}
+  <tr>
+    <td><span class="prio prio-{{ f.priority }}">{{ f.priority }}</span>{% if f.kev %} <span class="badge danger" title="CISA Known Exploited">KEV</span>{% endif %}</td>
+    <td><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+    <td><a href="/findings/{{ f.id }}">{{ f.title[:140] }}</a>{% if f.regression %} <span class="badge warn">regression</span>{% endif %}</td>
+    <td class="mono small">{{ f.location[:90] }}</td>
+    <td>{{ f.category }}</td>
+    <td class="small">{{ f.tools|join(', ') }}</td>
+    <td>{{ f.status.replace('_', ' ') }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No findings.</p>{% endif %}

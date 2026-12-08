@@ -1,0 +1,236 @@
+# Permanent scan block list
+#
+# The platform NEVER sends active test traffic (DAST, Nuclei or any future
+# active module) to a host that matches this list. There is no override, no
+# allowlist and no admin switch. Operators may ADD entries through
+# VAPT_EXTRA_BLOCKLIST_FILE but cannot remove any.
+#
+# Matching rules
+#   example.com   blocks example.com and every subdomain (*.example.com)
+#   .gov.in       blocks every host ending in .gov.in
+#   regex:...     Python regular expression matched against the full host name
+#
+# Sources and basis
+#   - Ministry of Finance, Department of Financial Services: organisations
+#     notified as Critical Information Infrastructure under IT Act s.70
+#     https://financialservices.gov.in/beta/en/page/cii (35 notifications, last 06.08.2025)
+#   - NCIIPC critical sectors: power and energy; banking, financial services and
+#     insurance; telecom; transport; government; strategic and public enterprises
+#   - Department of Public Enterprises, schedule-wise list of CPSEs
+#     https://dpe.gov.in/ (major CPSEs by sector)
+#   Domains were compiled by hand from those lists. Notified protected systems
+#   are not fully published, so treat this as a floor, not a complete list.
+#   Last reviewed: 2026-12-08
+
+## Government and military namespaces (India)
+.gov.in
+.nic.in
+.mil.in
+.res.in
+.gov
+.mil
+# Government namespaces of other countries (gov.uk, gob.mx, go.jp, gouv.fr, govt.nz, ...)
+regex:(^|\.)(gov|gob|go|gouv|govt|mil|gv)\.[a-z]{2}$
+regex:(^|\.)gc\.ca$
+regex:(^|\.)europa\.eu$
+
+## Banking namespaces reserved by RBI for banks and the SBI brand TLD
+.bank.in
+.sbi
+
+## Notified CII: financial sector (IT Act s.70, DFS list)
+rbi.org.in
+npci.org.in
+icicibank.com
+hdfcbank.com
+hdfc.com
+licindia.in
+licindia.com
+bankofbaroda.in
+bankofbaroda.com
+pnbindia.in
+netpnb.com
+unionbankofindia.co.in
+sbi.co.in
+onlinesbi.com
+sbiyono.sbi
+axisbank.com
+canarabank.com
+canarabank.in
+kotak.com
+kotakbank.com
+bankofindia.co.in
+bankofindia.com
+centralbankofindia.co.in
+idbibank.in
+idbibank.com
+indianbank.in
+indianbank.net.in
+paytmbank.com
+yesbank.in
+bankofmaharashtra.in
+mahabank.co.in
+federalbank.co.in
+iob.in
+iobnet.co.in
+indusind.com
+rblbank.com
+ucobank.com
+ucoebanking.com
+kvb.co.in
+cityunionbank.com
+karnatakabank.com
+idfcfirstbank.com
+bandhanbank.com
+jkbank.com
+southindianbank.com
+tmb.in
+tmbnet.in
+punjabandsindbank.co.in
+psbindia.com
+ippbonline.com
+ippbonline.in
+
+## Financial market infrastructure, regulators and development finance
+sebi.gov.in
+irdai.gov.in
+pfrda.org.in
+ifsca.gov.in
+nseindia.com
+nseclearing.in
+bseindia.com
+mcxindia.com
+ncdex.com
+msei.in
+indiainx.com
+nsdl.co.in
+nsdl.com
+cdslindia.com
+ccilindia.com
+nabard.org
+sidbi.in
+eximbankindia.in
+nhb.org.in
+bharatbillpay.com
+gstn.org.in
+cert-in.org.in
+nciipc.gov.in
+
+## Public sector insurance
+newindia.co.in
+nationalinsurance.nic.co.in
+orientalinsurance.org.in
+uiic.co.in
+gicre.in
+aicofindia.com
+ecgc.in
+
+## Power and energy
+ntpc.co.in
+powergrid.in
+grid-india.in
+posoco.in
+nhpcindia.com
+sjvn.nic.in
+thdc.co.in
+neepco.co.in
+nlcindia.in
+coalindia.in
+secl-cil.in
+pfcindia.com
+recindia.nic.in
+recindia.co.in
+ireda.in
+npcil.nic.in
+npcil.co.in
+ongcindia.com
+ongcvidesh.com
+oil-india.com
+iocl.com
+indianoil.in
+bharatpetroleum.in
+bharatpetroleum.com
+hindustanpetroleum.com
+hpcl.co.in
+gailonline.com
+gail.co.in
+engineersindia.com
+mrpl.co.in
+cpcl.co.in
+nrl.co.in
+balmerlawrie.com
+iexindia.com
+
+## Telecom and internet infrastructure
+bsnl.co.in
+bsnl.in
+mtnl.in
+mtnl.net.in
+railtel.in
+tcil.net.in
+itiltd.in
+cdot.in
+nixi.in
+registry.in
+cdac.in
+mygov.in
+
+## Transport
+irctc.co.in
+irctc.com
+cris.org.in
+concorindia.co.in
+concorindia.com
+ircon.org
+rvnl.org
+rites.com
+irfc.co.in
+dfccil.com
+konkanrailway.com
+nhsrcl.in
+aai.aero
+pawanhans.co.in
+shipindia.com
+cochinshipyard.in
+cochinshipyard.com
+ihmcl.co.in
+dmrc.org
+
+## Defence, space and strategic enterprises
+hal-india.co.in
+bel-india.in
+bemlindia.in
+bdl-india.in
+midhani-india.in
+munitionsindia.in
+avnl.co.in
+yantraindia.co.in
+mazagondock.in
+grse.in
+goashipyard.in
+hslvizag.in
+nsil-india.co.in
+antrix.co.in
+ecil.co.in
+uraniumcorp.in
+
+## Other major central public sector enterprises
+bhel.com
+bhel.in
+sail.co.in
+vizagsteel.com
+nmdc.co.in
+nalcoindia.com
+hindustancopper.com
+moil.nic.in
+kioclltd.in
+mecon.co.in
+nbccindia.in
+hudco.org.in
+nationalfertilizers.com
+rcfltd.com
+fact.co.in
+stclimited.co.in
+mmtclimited.com
+hll.co.in
+aiims.edu

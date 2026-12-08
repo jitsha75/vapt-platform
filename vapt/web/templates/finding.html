@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ f.title[:60] }} · VAPT Platform{% endblock %}
+{% block content %}
+<p class="muted"><a href="/projects/{{ target.project_id }}">{{ target.project.name }}</a> · {{ target.name }}</p>
+<h1>{{ f.title }}</h1>
+<div class="row">
+  <span class="prio prio-{{ f.priority }}">{{ f.priority }}</span>
+  <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+  {% if f.kev %}<span class="badge danger">CISA KEV</span>{% endif %}
+  {% if f.confirmed %}<span class="badge warn">confirmed on running app</span>{% endif %}
+  {% if f.regression %}<span class="badge warn">regression</span>{% endif %}
+  <span class="badge">{{ f.status.replace('_', ' ') }}</span>
+</div>
+<p class="small">Why this priority: {{ f.priority_reason }}</p>
+
+<div class="grid2">
+<section class="card">
+  <h2>Details</h2>
+  <dl>
+    <dt>Location</dt><dd class="mono">{{ f.location }}</dd>
+    <dt>Type</dt><dd>{{ f.category }}</dd>
+    {% if f.cve %}<dt>CVE</dt><dd><a href="https://nvd.nist.gov/vuln/detail/{{ f.cve }}" rel="noopener noreferrer" target="_blank">{{ f.cve }}</a></dd>{% endif %}
+    {% if f.cvss %}<dt>CVSS</dt><dd>{{ f.cvss }}</dd>{% endif %}
+    {% if f.epss is not none %}<dt>EPSS</dt><dd>{{ '%.2f'|format(f.epss * 100) }}% probability of exploitation in 30 days</dd>{% endif %}
+    {% if f.cwe %}<dt>CWE</dt><dd>{{ f.cwe }}</dd>{% endif %}
+    {% if f.owasp %}<dt>OWASP</dt><dd>{{ f.owasp }}</dd>{% endif %}
+    {% if f.package %}<dt>Package</dt><dd>{{ f.package }} {{ f.installed_version }}{% if f.fixed_version %} (fixed in {{ f.fixed_version }}){% endif %}</dd>{% endif %}
+    <dt>Reported by</dt><dd>{{ f.tools|join(', ') }} · rule {{ f.rule_id }}</dd>
+    <dt>First seen</dt><dd>{{ f.first_seen.strftime('%Y-%m-%d') }} (scan {{ f.first_seen_scan }})</dd>
+    <dt>Last seen</dt><dd>{{ f.last_seen.strftime('%Y-%m-%d') }} (scan {{ f.last_seen_scan }})</dd>
+  </dl>
+</section>
+<section class="card">
+  <h2>Triage</h2>
+  {% if user.role in ('admin', 'analyst') %}
+  <form method="post" action="/findings/{{ f.id }}/status" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Status
+      <select name="status">{% for s in ['open','fixed','accepted','false_positive'] %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ s.replace('_',' ') }}</option>{% endfor %}</select>
+    </label>
+    <label>Reason or note <textarea name="note" rows="3">{{ f.note }}</textarea></label>
+    <button>Save</button>
+  </form>
+  {% else %}<p>{{ f.note }}</p>{% endif %}
+</section>
+</div>
+
+{% if f.description %}<section class="card"><h2>Description</h2><p class="pre">{{ f.description }}</p></section>{% endif %}
+{% if f.evidence %}<section class="card"><h2>Evidence</h2><pre>{{ f.evidence }}</pre></section>{% endif %}
+{% if f.remediation %}<section class="card"><h2>How to fix</h2><p class="pre">{{ f.remediation }}</p></section>{% endif %}
+{% if f.references %}<section class="card"><h2>References</h2><ul>{% for r in f.references %}{% if r.startswith('http') %}<li><a href="{{ r }}" rel="noopener noreferrer" target="_blank">{{ r }}</a></li>{% endif %}{% endfor %}</ul></section>{% endif %}
+{% endblock %}

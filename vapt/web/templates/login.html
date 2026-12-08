@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sign in · VAPT Platform{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Sign in</h1>
+  <p class="muted">Access is by invitation only.</p>
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Email <input type="email" name="email" required autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+  </form>
+</section>
+{% endblock %}
